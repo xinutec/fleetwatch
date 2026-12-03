@@ -1,5 +1,6 @@
 import { test, type Page } from '@playwright/test';
 import {
+  expectBackGoesUp,
   expectCleanLayout,
   expectNoHorizontalOverflow,
   expectRecoversFromMissingBundle,
@@ -165,6 +166,10 @@ for (const { route, url } of screens(
   routesFrom('e2e/routes.json'),
   { id: 'r2' },
 )) {
+  test(`back from ${route} as the first screen goes up`, async ({ page }) => {
+    await mockApi(page);
+    await expectBackGoesUp(page, url);
+  });
   test(`${route} lays out cleanly @ phone width`, async ({ page }, testInfo) => {
     await mockApi(page);
     await page.goto(url);
