@@ -23,13 +23,13 @@ CANDIDATES=("${1:-}" "10.100.0.12:5555" "192.168.1.133:5555")
 for EP in "${CANDIDATES[@]}"; do
   [ -z "$EP" ] && continue
   [[ "$EP" == *:* ]] || EP="$EP:5555"
-  adb connect "$EP" 2>&1 | grep -qiE "connected|already" || continue
+  adb connect "$EP" 2>&1 | grep -iE "connected|already" >/dev/null || continue
   MODEL="$(adb -s "$EP" shell getprop ro.product.model 2>/dev/null | tr -d '\r')"
   if [ "$MODEL" != "Pixel 9" ]; then
     echo "  skip $EP — reports model '$MODEL', not 'Pixel 9'." >&2
     continue
   fi
-  if ! adb -s "$EP" shell pm path "$PKG" | grep -q '^package:'; then
+  if ! adb -s "$EP" shell pm path "$PKG" | grep '^package:' >/dev/null; then
     echo "$PKG is not installed on the Pixel 9: plan-run android-pixel9 --apply first." >&2
     exit 1
   fi
