@@ -110,7 +110,7 @@ async fn main() -> Result<()> {
         }
     });
 
-    let http = reqwest::Client::new();
+    let http = fleetwatch::http::client()?;
     let bind_addr = cfg.bind_addr.clone();
     let app = routes::router(AppState::new(pool, cfg, http));
 

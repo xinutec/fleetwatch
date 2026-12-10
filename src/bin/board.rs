@@ -64,7 +64,8 @@ async fn fetch(json: bool) -> Result<ExitCode, String> {
     let base = std::env::var("FLEETWATCH_BASE_URL")
         .unwrap_or_else(|_| "https://fleetwatch.xinutec.org".to_string());
     let url = format!("{}/api/problems", base.trim_end_matches('/'));
-    let resp = reqwest::Client::new()
+    let resp = fleetwatch::http::client()
+        .map_err(|e| format!("building the HTTP client: {e}"))?
         .get(&url)
         .bearer_auth(token()?)
         .send()

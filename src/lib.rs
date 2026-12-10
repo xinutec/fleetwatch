@@ -12,6 +12,7 @@ pub mod board;
 pub mod config;
 pub mod db;
 pub mod error;
+pub mod http;
 pub mod nextcloud;
 pub mod pending_login;
 pub mod report;
