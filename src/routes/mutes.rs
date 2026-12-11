@@ -30,8 +30,8 @@ pub async fn create(
 ) -> Result<(StatusCode, Json<Mute>), AppError> {
     let mute = repo::create_mute(&app.pool, &new, &user.user_id).await?;
     tracing::info!(
-        by = %user.user_id, source = %mute.source, collector = %mute.collector,
-        label = %mute.label, "muted until {}", mute.expires_at
+        by = %user.user_id, source = ?mute.source, collector = ?mute.collector,
+        label = ?mute.label, "muted until {}", mute.expires_at
     );
     Ok((StatusCode::CREATED, Json(mute)))
 }
