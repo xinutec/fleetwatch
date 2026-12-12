@@ -70,12 +70,16 @@ data class Problems(
         ).sorted()
             .joinToString("|")
 
-    /** One line for the notification body: the worst offenders, named. */
+    /**
+     * One line for the notification body: the worst offenders, named. A check is
+     * named by its label and what was observed: only failures reach a
+     * notification, so the verdict would add "fail" to every one and say nothing.
+     */
     fun summary(): String {
         val parts =
             returned.map { "${it.source}/${it.collector} back" } +
                 stale.map { "${it.source}/${it.collector} silent" } +
-                checks.map { "${it.label} ${it.verdict}" }
+                checks.map { it.named() }
         return when {
             parts.isEmpty() -> "All clear"
             parts.size <= MAX_NAMED -> parts.joinToString(", ")
@@ -83,8 +87,20 @@ data class Problems(
         }
     }
 
+    private fun Problem.named(): String {
+        val seen = observed?.trim().orEmpty()
+        return when {
+            seen.isEmpty() -> label
+            seen.length <= MAX_OBSERVED -> "$label: $seen"
+            else -> "$label: ${seen.take(MAX_OBSERVED)}…"
+        }
+    }
+
     companion object {
         private const val MAX_NAMED = 3
+
+        /** Enough of an observation to say what happened, with three in one line. */
+        private const val MAX_OBSERVED = 80
 
         /** The API's verdict string for a warning (src/report/types.rs). */
         const val WARN = "warn"

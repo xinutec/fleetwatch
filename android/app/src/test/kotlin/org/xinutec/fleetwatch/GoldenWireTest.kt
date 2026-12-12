@@ -91,7 +91,7 @@ class GoldenWireTest {
         assertEquals(4, p.count)
         assertEquals(3, p.notifiable().count)
         assertEquals(
-            "amun/picade-drift back, isis/backup-verify silent, pixel5 fail",
+            "amun/picade-drift back, isis/backup-verify silent, pixel5: last push 414 min ago",
             p.notifiable().summary(),
         )
 

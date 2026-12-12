@@ -52,7 +52,7 @@ class ProblemsTest {
                "section":"receivers","label":"pixel5","verdict":"fail",
                "observed":"last push 414 min ago"}],"stale":[]}""",
             )
-        assertEquals("pixel5 fail", p.summary())
+        assertEquals("pixel5: last push 414 min ago", p.summary())
     }
 
     @Test
@@ -205,7 +205,7 @@ class ProblemsTest {
                "label":"release parity","verdict":"warn","observed":"y"}],"stale":[]}""",
             )
         assertEquals(1, p.notifiable().count)
-        assertEquals("pixel5 fail", p.notifiable().summary())
+        assertEquals("pixel5: x", p.notifiable().summary())
     }
 
     @Test
@@ -259,6 +259,28 @@ class ProblemsTest {
         assertNotEquals(warn.notifiable().fingerprint(), fail.notifiable().fingerprint())
     }
 
+    /**
+     * Only failures reach a notification, so the verdict says nothing there; what
+     * was observed says what happened. A label written as a promise ("no request
+     * failed on the server") read as nonsense with "fail" after it.
+     */
+    @Test
+    fun `a notification names each failure by what was observed, cut short when long`() {
+        val p =
+            problems(
+                """{"checks":[{"source":"mac-mini","collector":"recall","section":"record",
+               "label":"no request failed on the server","verdict":"fail",
+               "observed":"4 request(s) failed in the last day; the newest: work lease at 2026-12-11T14:02:39Z (database is locked)"},
+               {"source":"mac-mini","collector":"fleet-health","section":"","label":"Mac offsite",
+               "verdict":"fail","observed":""}],"stale":[]}""",
+            )
+        assertEquals(
+            "no request failed on the server: 4 request(s) failed in the last day; " +
+                "the newest: work lease at 2026-12-11T14:02:…, Mac offsite",
+            p.summary(),
+        )
+    }
+
     @Test
     fun `a failure waits for its second report before it notifies`() {
         // Most failures are gone by the next report: a timeout reaching GitHub, a phone
@@ -271,7 +293,7 @@ class ProblemsTest {
             )
         assertEquals(1, fail(false).count)
         assertTrue(fail(false).notifiable().isEmpty)
-        assertEquals("messages fail", fail(true).notifiable().summary())
+        assertEquals("messages: TLS handshake timeout", fail(true).notifiable().summary())
     }
 
     @Test
