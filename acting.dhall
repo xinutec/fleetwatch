@@ -14,19 +14,19 @@ let Class = A.Class
 
 in  { ceilings =
         -- bootstrap: provisioning a fresh install with its token
-      { acts = 0
-      , bootstrap = 1
-      , by_design = 0
-      , observes = 0
-      , observer_checks = 0
-      }
+        { acts = 0
+        , bootstrap = 1
+        , by_design = 0
+        , observes = 0
+        , observer_checks = 0
+        }
     , subjects =
       [ subject
-              "android/provision.sh"
-              Class.Bootstrap
-              "grants the app notifications and copies the read token from the Keychain, once per fresh install"
-          , subject "scripts/dev-db.sh" Class.OutOfScope ""
-          , subject "scripts/gen-types.sh" Class.OutOfScope ""
-          , subject "scripts/setup-hooks.sh" Class.OutOfScope ""
+          "android/provision.sh"
+          Class.Bootstrap
+          "grants the app notifications and copies the read token from the Keychain, once per fresh install"
+      , subject "scripts/dev-db.sh" Class.OutOfScope ""
+      , subject "scripts/gen-types.sh" Class.OutOfScope ""
+      , subject "scripts/setup-hooks.sh" Class.OutOfScope ""
       ]
     }
