@@ -71,15 +71,12 @@ data class Problems(
             .joinToString("|")
 
     /**
-     * One line for the notification body: the worst offenders, named. A check is
-     * named by its label and what was observed: only failures reach a
-     * notification, so the verdict would add "fail" to every one and say nothing.
+     * The collapsed notification's one line: the worst offenders, named. Only
+     * failures reach a notification, so a verdict after each name would say
+     * nothing.
      */
     fun summary(): String {
-        val parts =
-            returned.map { "${it.source}/${it.collector} back" } +
-                stale.map { "${it.source}/${it.collector} silent" } +
-                checks.map { it.named() }
+        val parts = named { it.label }
         return when {
             parts.isEmpty() -> "All clear"
             parts.size <= MAX_NAMED -> parts.joinToString(", ")
@@ -87,7 +84,22 @@ data class Problems(
         }
     }
 
-    private fun Problem.named(): String {
+    /** The expanded notification: one line each, with what was observed. */
+    fun details(): String {
+        val lines = named { it.withObserved() }
+        return when {
+            lines.isEmpty() -> "All clear"
+            lines.size <= MAX_LINES -> lines.joinToString("\n")
+            else -> lines.take(MAX_LINES).joinToString("\n") + "\n+${lines.size - MAX_LINES} more"
+        }
+    }
+
+    private fun named(check: (Problem) -> String): List<String> =
+        returned.map { "${it.source}/${it.collector} back" } +
+            stale.map { "${it.source}/${it.collector} silent" } +
+            checks.map(check)
+
+    private fun Problem.withObserved(): String {
         val seen = observed?.trim().orEmpty()
         return when {
             seen.isEmpty() -> label
@@ -99,7 +111,10 @@ data class Problems(
     companion object {
         private const val MAX_NAMED = 3
 
-        /** Enough of an observation to say what happened, with three in one line. */
+        /** Lines in the expanded notification before the rest are counted. */
+        private const val MAX_LINES = 8
+
+        /** Enough of an observation to say what happened, on about two lines. */
         private const val MAX_OBSERVED = 80
 
         /** The API's verdict string for a warning (src/report/types.rs). */

@@ -52,7 +52,8 @@ class ProblemsTest {
                "section":"receivers","label":"pixel5","verdict":"fail",
                "observed":"last push 414 min ago"}],"stale":[]}""",
             )
-        assertEquals("pixel5: last push 414 min ago", p.summary())
+        assertEquals("pixel5", p.summary())
+        assertEquals("pixel5: last push 414 min ago", p.details())
     }
 
     @Test
@@ -205,7 +206,7 @@ class ProblemsTest {
                "label":"release parity","verdict":"warn","observed":"y"}],"stale":[]}""",
             )
         assertEquals(1, p.notifiable().count)
-        assertEquals("pixel5: x", p.notifiable().summary())
+        assertEquals("pixel5", p.notifiable().summary())
     }
 
     @Test
@@ -260,12 +261,13 @@ class ProblemsTest {
     }
 
     /**
-     * Only failures reach a notification, so the verdict says nothing there; what
-     * was observed says what happened. A label written as a promise ("no request
-     * failed on the server") read as nonsense with "fail" after it.
+     * Only failures reach a notification, so "fail" after each name said nothing,
+     * and after a label written as a promise ("no request failed on the server")
+     * it read as nonsense. The collapsed line names them; the expanded view gives
+     * each one a line with what was observed, cut short when long.
      */
     @Test
-    fun `a notification names each failure by what was observed, cut short when long`() {
+    fun `a notification names failures collapsed and says what was observed expanded`() {
         val p =
             problems(
                 """{"checks":[{"source":"mac-mini","collector":"recall","section":"record",
@@ -274,10 +276,11 @@ class ProblemsTest {
                {"source":"mac-mini","collector":"fleet-health","section":"","label":"Mac offsite",
                "verdict":"fail","observed":""}],"stale":[]}""",
             )
+        assertEquals("no request failed on the server, Mac offsite", p.summary())
         assertEquals(
             "no request failed on the server: 4 request(s) failed in the last day; " +
-                "the newest: work lease at 2026-12-11T14:02:…, Mac offsite",
-            p.summary(),
+                "the newest: work lease at 2026-12-11T14:02:…\nMac offsite",
+            p.details(),
         )
     }
 
@@ -293,7 +296,7 @@ class ProblemsTest {
             )
         assertEquals(1, fail(false).count)
         assertTrue(fail(false).notifiable().isEmpty)
-        assertEquals("messages: TLS handshake timeout", fail(true).notifiable().summary())
+        assertEquals("messages", fail(true).notifiable().summary())
     }
 
     @Test

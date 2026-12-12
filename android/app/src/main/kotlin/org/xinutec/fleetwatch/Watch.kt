@@ -172,7 +172,7 @@ class ProblemsWorker(
                 .Builder(applicationContext, CHANNEL_ID)
                 .setContentTitle(title)
                 .setContentText(problems.summary())
-                .setStyle(NotificationCompat.BigTextStyle().bigText(problems.summary()))
+                .setStyle(NotificationCompat.BigTextStyle().bigText(problems.details()))
                 // MUST be one of OUR drawables. A framework icon (android.R.drawable.*)
                 // resolves against this app's package, finds nothing, and the system then
                 // drops the notification silently — no exception, no log, notify() returns
