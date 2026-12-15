@@ -31,7 +31,7 @@
             ];
           };
           cargoLock.lockFile = ./Cargo.lock;
-          cargoBuildFlags = [ "--bin" "board" ];
+          cargoBuildFlags = [ "--bin" "board" "--bin" "mute" ];
           # The gate's "tests (against a real MariaDB)" row runs the tests against a
           # MariaDB it brings up, which this sandbox has none of; a second run here
           # would be a slower way to learn less.
