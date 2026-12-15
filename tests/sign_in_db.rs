@@ -75,6 +75,7 @@ async fn signing_in_and_out_removes_each_cookie_where_it_was_set() {
         static_dir: None,
         tokens: vec![],
         read_tokens: vec![],
+        mute_tokens: vec![],
         raw_retention_days: 30,
         check_retention_days: 400,
         session_secret: "test-session-secret".into(),

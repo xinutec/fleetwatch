@@ -1,7 +1,8 @@
 //! Mute CRUD — deliberate, expiring suppressions of a known problem. All three
-//! endpoints require a Nextcloud-login session (`AuthUser`): a mute is an
-//! accountable human decision, so `created_by` is stamped from the session and a
-//! read token (the unattended poller) can never create one.
+//! endpoints take a `Muter`: a Nextcloud-login session, or a mute token for the
+//! Mac when no browser session exists. A mute is an accountable decision, so
+//! `created_by` is the session's user or `token:<name>`, and a token's mute is
+//! length-capped. A read token (the unattended poller) can never create one.
 
 use axum::Json;
 use axum::extract::{Path, State};
@@ -10,27 +11,25 @@ use axum::http::StatusCode;
 use crate::error::AppError;
 use crate::report::repo;
 use crate::report::types::{Mute, NewMute};
-use crate::session::AuthUser;
+use crate::session::{Muter, mute_hours};
 use crate::state::AppState;
 
 /// GET /api/mutes — every live mute, newest first.
-pub async fn list(
-    _user: AuthUser,
-    State(app): State<AppState>,
-) -> Result<Json<Vec<Mute>>, AppError> {
+pub async fn list(_muter: Muter, State(app): State<AppState>) -> Result<Json<Vec<Mute>>, AppError> {
     Ok(Json(repo::list_mutes(&app.pool).await?))
 }
 
-/// POST /api/mutes — create a mute attributed to the session user. 201 on
-/// success; 400 if identity/reason is empty (see `repo::create_mute`).
+/// POST /api/mutes — create a mute attributed to the caller. 201 on success;
+/// 400 if identity/reason is empty (see `repo::create_mute`).
 pub async fn create(
-    AuthUser(user): AuthUser,
+    muter: Muter,
     State(app): State<AppState>,
-    Json(new): Json<NewMute>,
+    Json(mut new): Json<NewMute>,
 ) -> Result<(StatusCode, Json<Mute>), AppError> {
-    let mute = repo::create_mute(&app.pool, &new, &user.user_id).await?;
+    new.ttl_hours = mute_hours(&muter, new.ttl_hours);
+    let mute = repo::create_mute(&app.pool, &new, &muter.by).await?;
     tracing::info!(
-        by = %user.user_id, source = ?mute.source, collector = ?mute.collector,
+        by = %muter.by, source = ?mute.source, collector = ?mute.collector,
         label = ?mute.label, "muted until {}", mute.expires_at
     );
     Ok((StatusCode::CREATED, Json(mute)))
@@ -39,7 +38,7 @@ pub async fn create(
 /// DELETE /api/mutes/:id — unmute early. 204 if removed, 404 if it was already
 /// gone (expired-and-swept, or never existed).
 pub async fn delete(
-    _user: AuthUser,
+    _muter: Muter,
     State(app): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<StatusCode, AppError> {

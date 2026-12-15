@@ -21,6 +21,7 @@ fn cfg(url: &str) -> Config {
         static_dir: None,
         tokens: vec![],
         read_tokens: vec![],
+        mute_tokens: vec![],
         raw_retention_days: 30,
         check_retention_days: 400,
         session_secret: "test-session-secret".into(),

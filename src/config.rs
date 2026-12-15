@@ -34,6 +34,13 @@ pub struct Config {
     /// needs, so a leaked phone token cannot walk the fleet's whole report history.
     pub read_tokens: Vec<String>,
 
+    /// Mute tokens: `(name, token)` pairs that may list, create and delete mutes,
+    /// and nothing else. For muting from the Mac when there is no browser session:
+    /// away from home, or the Nextcloud login expired. A mute made with one is
+    /// attributed to `token:<name>` and lasts at most [`MUTE_TOKEN_MAX_HOURS`], so
+    /// a leaked token can hide a problem for weeks, not for ever. It reads nothing.
+    pub mute_tokens: Vec<(String, String)>,
+
     /// Raw report payloads are pruned after this many days (kept for
     /// schema-evolution replays + debugging). The derived `check` rows and the
     /// report summaries live far longer — see `report::retention`.
@@ -126,6 +133,26 @@ pub fn parse_read_tokens(raw: &str) -> Result<Vec<String>> {
     Ok(out)
 }
 
+/// The longest mute a mute token may set. A session's mute may run a year; a
+/// token's is bounded because whoever holds it is not necessarily the owner.
+pub const MUTE_TOKEN_MAX_HOURS: u32 = 24 * 30;
+
+/// Parse `FLEETWATCH_MUTE_TOKENS`: `name:token` pairs, comma-separated, each token
+/// as long as a read token must be.
+pub fn parse_mute_tokens(raw: &str) -> Result<Vec<(String, String)>> {
+    let pairs = parse_tokens(raw).context("FLEETWATCH_MUTE_TOKENS")?;
+    for (name, token) in &pairs {
+        if token.len() < MIN_READ_TOKEN_LEN {
+            anyhow::bail!(
+                "the FLEETWATCH_MUTE_TOKENS entry for {name} is too short ({} chars) — use at \
+                 least {MIN_READ_TOKEN_LEN} (e.g. `openssl rand -hex 32`)",
+                token.len()
+            );
+        }
+    }
+    Ok(pairs)
+}
+
 /// Minimum accepted `SESSION_SECRET` length. 32 chars ≈ 256 bits of key material.
 pub const MIN_SESSION_SECRET_LEN: usize = 32;
 
@@ -187,6 +214,7 @@ impl Config {
             static_dir,
             tokens,
             read_tokens: parse_read_tokens(&env_or("FLEETWATCH_READ_TOKENS", ""))?,
+            mute_tokens: parse_mute_tokens(&env_or("FLEETWATCH_MUTE_TOKENS", ""))?,
             raw_retention_days: env_i64("FLEETWATCH_RAW_RETENTION_DAYS", 30)?,
             check_retention_days: env_i64("FLEETWATCH_CHECK_RETENTION_DAYS", 400)?,
             session_secret,

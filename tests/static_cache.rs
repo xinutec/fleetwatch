@@ -66,6 +66,7 @@ fn app(static_dir: &StaticDir) -> axum::Router {
         static_dir: Some(static_dir.0.to_string_lossy().into_owned()),
         tokens: vec![("mac-mini".into(), "secret-token".into())],
         read_tokens: vec!["read-token-0123456789abcdef".into()],
+        mute_tokens: vec![],
         raw_retention_days: 30,
         check_retention_days: 400,
         session_secret: "test-session-secret".into(),

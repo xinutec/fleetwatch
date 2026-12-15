@@ -163,6 +163,48 @@ where
     }
 }
 
+/// Extractor: who may manage mutes. A logged-in human, or a holder of a mute
+/// token (`Config::mute_tokens`), which works where a Nextcloud login cannot: on
+/// the Mac, away from home. `by` is what a mute is attributed to, the session's
+/// user or `token:<name>`; `token` says the caller's mutes are length-capped.
+pub struct Muter {
+    pub by: String,
+    pub token: bool,
+}
+
+impl<S> FromRequestParts<S> for Muter
+where
+    AppState: FromRef<S>,
+    S: Send + Sync,
+{
+    type Rejection = AppError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        let app = AppState::from_ref(state);
+        if let Some(name) = crate::auth::authenticate(&parts.headers, &app.cfg.mute_tokens) {
+            return Ok(Muter {
+                by: format!("token:{name}"),
+                token: true,
+            });
+        }
+        let AuthUser(user) = AuthUser::from_request_parts(parts, state).await?;
+        Ok(Muter {
+            by: user.user_id,
+            token: false,
+        })
+    }
+}
+
+/// How long a mute may last for this caller: a token's is capped at
+/// [`crate::config::MUTE_TOKEN_MAX_HOURS`], a session's is what it asked for.
+pub fn mute_hours(muter: &Muter, asked: u32) -> u32 {
+    if muter.token {
+        asked.min(crate::config::MUTE_TOKEN_MAX_HOURS)
+    } else {
+        asked
+    }
+}
+
 /// Delete expired session rows. Expiry is otherwise only enforced lazily when
 /// the same cookie is presented again, so abandoned sessions would accumulate
 /// forever. Called at boot + hourly (see main.rs). Sessions are dead auth

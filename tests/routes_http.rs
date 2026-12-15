@@ -22,6 +22,7 @@ fn app() -> axum::Router {
         static_dir: None,
         tokens: vec![("mac-mini".into(), "secret-token".into())],
         read_tokens: vec!["read-token-0123456789abcdef".into()],
+        mute_tokens: vec![("mac".into(), "mute-token-0123456789abcdef".into())],
         raw_retention_days: 30,
         check_retention_days: 400,
         session_secret: "test-session-secret".into(),
@@ -250,4 +251,61 @@ async fn healthz_stays_up_when_the_database_is_unreachable() {
         .await
         .unwrap();
     assert_eq!(res.status(), StatusCode::OK);
+}
+
+fn with_bearer(method: &str, path: &str, token: &str, body: &str) -> Request<Body> {
+    Request::builder()
+        .method(method)
+        .uri(path)
+        .header("authorization", format!("Bearer {token}"))
+        .header("content-type", "application/json")
+        .body(Body::from(body.to_owned()))
+        .unwrap()
+}
+
+/// A mute token manages mutes and nothing else; a read token never mutes. Each
+/// credential stays inside the one door it was made for.
+#[tokio::test]
+async fn a_read_token_cannot_mute_and_a_mute_token_cannot_read() {
+    let mute = r#"{"source":"s","collector":"c","label":"l","reason":"r","ttl_hours":1}"#;
+    let res = app()
+        .oneshot(with_bearer(
+            "POST",
+            "/api/mutes",
+            "read-token-0123456789abcdef",
+            mute,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
+    let res = app()
+        .oneshot(with_bearer(
+            "GET",
+            "/api/problems",
+            "mute-token-0123456789abcdef",
+            "",
+        ))
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
+    let res = app()
+        .oneshot(with_bearer(
+            "GET",
+            "/api/overview",
+            "mute-token-0123456789abcdef",
+            "",
+        ))
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
+    let res = app()
+        .oneshot(with_bearer(
+            "GET",
+            "/api/mutes",
+            "not-a-token-0123456789abcdef",
+            "",
+        ))
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
 }

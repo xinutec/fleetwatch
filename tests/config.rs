@@ -4,7 +4,7 @@
 
 use fleetwatch::config::{
     MIN_READ_TOKEN_LEN, MIN_SESSION_SECRET_LEN, check_dev_login_safe, check_session_secret,
-    parse_read_tokens,
+    parse_mute_tokens, parse_read_tokens,
 };
 
 #[test]
@@ -64,4 +64,19 @@ fn one_weak_token_fails_the_whole_list() {
     // credential survives unnoticed.
     let good = "g".repeat(MIN_READ_TOKEN_LEN);
     assert!(parse_read_tokens(&format!("{good},oops")).is_err());
+}
+
+#[test]
+fn mute_tokens_are_named_and_as_long_as_read_tokens() {
+    assert!(parse_mute_tokens("").expect("empty is valid").is_empty());
+    let long = "x".repeat(MIN_READ_TOKEN_LEN);
+    assert_eq!(
+        parse_mute_tokens(&format!("mac:{long}")).unwrap(),
+        vec![("mac".to_string(), long.clone())]
+    );
+    assert!(parse_mute_tokens(&format!("mac:{}", "x".repeat(MIN_READ_TOKEN_LEN - 1))).is_err());
+    assert!(
+        parse_mute_tokens(&long).is_err(),
+        "a token without a name is refused"
+    );
 }
