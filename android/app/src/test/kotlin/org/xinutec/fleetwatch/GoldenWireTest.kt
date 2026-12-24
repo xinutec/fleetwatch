@@ -21,7 +21,7 @@ import java.io.File
  */
 class GoldenWireTest {
     private fun golden(): String {
-        var dir: File? = File(System.getProperty("user.dir")).absoluteFile
+        var dir: File? = File("").absoluteFile
         while (dir != null) {
             val f = File(dir, "tests/golden/problems.json")
             if (f.isFile) return f.readText()
