@@ -107,7 +107,7 @@ android/
 │       │   ├── Restore.kt                        # which pages may be the reopen-on page
 │       │   ├── Problems.kt                       # /api/problems: parse, fingerprint, summarise
 │       │   └── Watch.kt                          # ProblemsWorker (30-min poll) + token storage
-│       └── res/                                  # launcher icon (heartbeat), theme, strings
+│       └── res/                                  # launcher icon (heartbeat), strings
 ├── build.gradle.kts · settings.gradle.kts · gradle/   # project scaffolding
 └── gradlew                                       # borrows ~/Code/recall#android for the SDK
 ```
